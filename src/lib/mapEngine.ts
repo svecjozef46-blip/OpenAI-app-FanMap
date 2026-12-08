@@ -2,6 +2,7 @@ import type mapboxgl from "mapbox-gl";
 import { preload } from "react-dom";
 import type { Theme } from "@/lib/theme";
 import { COUNTRIES_URL, COUNTRY_LABELS_URL, GLYPHS_URL, LABEL_FONT } from "@/lib/mapAssets";
+import { BUILD_MAP_ENGINE, type MapEngineName } from "@/lib/mapBudgetPolicy";
 
 // Which map library draws the maps (GlobalMap, HeroMap). One build-time
 // switch, NEXT_PUBLIC_MAP_ENGINE:
@@ -17,8 +18,10 @@ import { COUNTRIES_URL, COUNTRY_LABELS_URL, GLYPHS_URL, LABEL_FONT } from "@/lib
 // next.config.ts always inlines the value at build time, so the other
 // engine's code is left out of the build entirely: each engine lives in its
 // own module, loaded with import() only when it's the one in use.
-export type MapEngineName = "mapbox" | "maplibre";
-export const MAP_ENGINE: MapEngineName = process.env.NEXT_PUBLIC_MAP_ENGINE === "mapbox" ? "mapbox" : "maplibre";
+// The rule itself lives in lib/mapBudgetPolicy.ts, so the API routes (which
+// decide whether the map budget applies) read the engine exactly the same way.
+export type { MapEngineName };
+export const MAP_ENGINE: MapEngineName = BUILD_MAP_ENGINE;
 
 // Options the components choose; the engine adds the shared look (style,
 // projection, starting bounds, no world copies, no automatic resize).

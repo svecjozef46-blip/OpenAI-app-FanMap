@@ -43,6 +43,15 @@ Kľúčové body dizajnu databázy (dôvody v `docs/schema.sql` a `docs/decision
 - Čítanie výsledkov hlasovania ide cez pohľad `public.match_results` (agregované počty hlasov podľa krajiny, žiadne surové riadky ani `voter_hash`) — jediný spôsob, akým appka číta dáta o hlasoch.
 - Žiadne oficiálne logá klubov (`teams.logo_url` je zámerne `null`) — pozri `docs/idea.md` "trademark caution".
 
+### Databázové migrácie (aplikuje majiteľ)
+
+Zmeny databázy, ktoré ešte nie sú v produkcii, sú v `docs/migrations/` ako samostatné SQL súbory; `docs/schema.sql` už ukazuje stav po nich. Aplikujú sa ručne v Supabase → **SQL Editor**, **v tomto poradí**:
+
+1. `docs/migrations/2026-11-26-privacy-retention.sql` — uchovávanie údajov (anonymizácia `voter_hash`, mazanie odtlačkov IP a spätnej väzby). Postup a kontrola v `docs/privacy.md`.
+2. `docs/migrations/2026-12-08-security-hardening.sql` — zrušenie verejného zápisu do `feedback`, odobratie zbytočných oprávnení tabuliek pre `anon`/`authenticated`, žiadne automatické oprávnenia pre nové tabuľky a funkcie. Kontrolné dotazy a postup „späť“ sú na konci súboru.
+
+Obidva súbory sa dajú spustiť aj opakovane a fungujú aj v opačnom poradí (otestované). Test na lokálnej kópii produkčnej verzie Postgresu (potrebuje Docker): `bash docs/migrations/2026-12-08-security-hardening.test.sh`.
+
 ## Týždenný cyklus zápasov
 
 Web ukazuje vždy len zápasy **aktuálneho týždňa**: od pondelka 00:00 do nedele 24:00 v čase Europe/Bratislava (zmenu letného/zimného času rieši správne). Definícia týždňa je na jednom mieste, v `src/lib/week.ts`, a rovnaká je v databáze vo funkcii `week_start()`.
@@ -100,11 +109,13 @@ npm run dev   # v jednom okne (testy hlasovania volajú bežiacu appku)
 npm test      # v druhom
 ```
 
+Testy, ktoré nepotrebujú databázu ani bežiacu appku (rozpočet mapy, bezpečnostné hlavičky, `security.txt`, percentá, mapové dáta), sa dajú spustiť samostatne: `npm run test:offline`. Tie spúšťa aj CI.
+
 Vstavaný testovací nástroj Node 24, bez ďalších závislostí. Pokrýva hlasovanie cez `/api/votes`, bezpečnosť databázy (RLS) volaním Supabase verejným kľúčom a rozlíšiteľnosť farieb tímov pri farbosleposti. Testy hlasujú len do skrytej ligy „Internal tests“, ktorú web nezobrazuje — v admine ju nechaj tak. Podrobnosti v `tests/README.md`.
 
 ## Ikony a inštalácia na plochu (PWA)
 
-Appka sa dá pridať na plochu telefónu pod názvom „Fanzo“ (`src/app/manifest.ts`). Ikony kreslí `python scripts/generate-icons.py`; po zmene farieb v skripte ho stačí spustiť znova.
+Appka sa dá pridať na plochu telefónu pod názvom „Global Fan Map“ (krátko „Fan Map“, `src/app/manifest.ts`). Ikony kreslí `python scripts/generate-icons.py`; po zmene farieb v skripte ho stačí spustiť znova.
 
 ## Vzhľad: svetlý a tmavý režim
 
@@ -138,6 +149,15 @@ Ako to funguje:
 - Nič sa nemaže: zápas sa **archivuje** (skryje sa z verejnej stránky, zastaví hlasovanie, hlasy ostanú), liga/tím sa **deaktivuje**. Stavy `live`, `finished` aj archiváciu starých zápasov robí databáza sama (pozri „Týždenný cyklus zápasov“), ručne ich meniť netreba.
 - Čas výkopu sa zadáva v **UTC** (dôvod v `src/lib/admin/form.ts`).
 
+## Bezpečnosť, CI a závislosti
+
+- **Nahlasovanie zraniteľností:** `SECURITY.md` (anglicky), na webe `/security` a `/.well-known/security.txt` (RFC 9116). Kontakt je `NEXT_PUBLIC_CONTACT_EMAIL`; bez neho `security.txt` vráti 404 a produkčný build vypíše varovanie. Platnosť súboru je 365 dní od buildu, takže stránku treba aspoň raz za rok znova nasadiť.
+- **Bezpečnostné hlavičky** (CSP, X-Frame-Options, nosniff, Permissions-Policy, Referrer-Policy) sa skladajú v `src/lib/securityHeaders.ts` a nastavujú v `next.config.ts`. Ak pribudne nová externá služba (skript, API, iframe), treba jej presnú doménu doplniť do CSP, inak ju prehliadač zablokuje.
+- **CI** (`.github/workflows/ci.yml`) pri každom pull requeste a pushi do `main`: `npm ci`, `next typegen`, TypeScript, ESLint, `npm run test:offline`, `npm audit --omit=dev --audit-level=high` a SBOM (CycloneDX) ako artefakt behu. Bez tajomstiev.
+- **Dependabot** (`.github/dependabot.yml`): npm raz týždenne (minor a patch v jednom pull requeste), GitHub Actions raz mesačne. Major verzie `maplibre-gl`, `typescript`, `eslint`, `opentype.js` a `@types/node` ignoruje – riešia sa samostatne.
+- **Región:** serverové funkcie bežia vo Verceli v `dub1` (Dublin, `vercel.json`), pri databáze v `eu-west-1`.
+- **Postup pri incidente:** `docs/incident-response.md`. **CRA/NIS2 a prehľad opatrení pre B2B:** `docs/compliance.md`.
+
 ## Architektúra appky (stručne)
 
 Stránky (`src/app/`, server-side, naťahujú dáta priamo z DB):
@@ -155,6 +175,7 @@ Kľúčové komponenty (`src/components/`):
 
 Server:
 - `src/app/api/votes/route.ts` — jediné miesto, kde appka zisťuje IP adresu a krajinu žiadosti. Samotnú validáciu a zápis robí `submit_vote()` v databáze.
+- `src/app/api/map-load/route.ts` — mesačný rozpočet mapy; platí len pri Mapboxe. Pri MapLibre (predvolené) vždy odpovie „nepozastavené“ a nič nezapisuje (`src/lib/mapBudgetPolicy.ts`).
 
 ## Čo (zámerne) ešte chýba
 

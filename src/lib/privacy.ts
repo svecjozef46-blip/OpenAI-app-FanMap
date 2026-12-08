@@ -29,7 +29,7 @@ export function getOperator(env?: Env): Operator | null {
 export const OPERATOR_VARIABLES = ["NEXT_PUBLIC_OPERATOR_NAME", "NEXT_PUBLIC_OPERATOR_ADDRESS", "NEXT_PUBLIC_CONTACT_EMAIL"] as const;
 
 // Shown on both pages; change it with every edit of their text.
-export const LAST_UPDATED = "2026-11-26";
+export const LAST_UPDATED = "2026-12-08";
 
 // Retention, as set in docs/migrations/2026-11-26-privacy-retention.sql
 // (and register_vote_attempt()). The pages quote these numbers.

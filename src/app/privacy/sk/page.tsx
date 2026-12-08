@@ -144,7 +144,7 @@ export default function PrivacyPageSk() {
             [
               "Vercel Inc.",
               "Hosting: doručuje stránku a spúšťa náš serverový kód. Ako každý hosting vidí pri načítaní stránky vašu sieťovú adresu a údaje o prehliadači a podľa vlastných pravidiel uchováva serverové záznamy (logy).",
-              "Spojené štáty (náš serverový kód beží v regióne Vercelu iad1)",
+              "Americká spoločnosť; náš serverový kód beží v EÚ (región Vercelu dub1, Dublin, Írsko)",
             ],
             [
               "Supabase Inc.",
@@ -159,7 +159,7 @@ export default function PrivacyPageSk() {
             ...(MAP_ENGINE === "mapbox" ? [["Mapbox, Inc.", "Mapové údaje", "Spojené štáty"]] : []),
           ]}
         />
-        {/* REVIEW: doba uchovávania logov Vercelu neuvedená (neoverené). Regióny: iad1 z nastavení nasadenia, eu-west-1 zo Supabase projektu (overené 2026-11-26); odkiaľ Vercel doručuje statické stránky, overené nie je. */}
+        {/* REVIEW: doba uchovávania logov Vercelu neuvedená (neoverené). Regióny: dub1 nastavený vo vercel.json (2026-12-08; po nasadení overiť v detaile nasadenia), eu-west-1 zo Supabase projektu (overené 2026-12-08); odkiaľ Vercel doručuje statické stránky, overené nie je. */}
         {/* REVIEW: že Cloudflare je pri signáloch na detekciu robotov samostatným prevádzkovateľom, je zo zadania majiteľa („Turnstile Privacy Addendum“), neoverené — potvrdiť na https://www.cloudflare.com/turnstile-privacy-policy/ a doplniť odkaz; stránka sa z pracovného prostredia nedala otvoriť, preto odkaz nie je uvedený. */}
         {/* REVIEW: zásady ochrany súkromia / DPA Vercelu a Supabase — doplniť odkazy po overení (https://vercel.com/legal/privacy-policy, https://supabase.com/privacy). */}
         <p>
@@ -172,8 +172,8 @@ export default function PrivacyPageSk() {
         {/* REVIEW: mechanizmus prenosu (EU-U.S. Data Privacy Framework alebo štandardné zmluvné doložky) sa nepodarilo overiť v dokumentoch poskytovateľov; doplniť pre každého poskytovateľa. */}
         <p>
           Niektorí z týchto poskytovateľov sídlia v Spojených štátoch (Vercel, Cloudflare
-          {MAP_ENGINE === "mapbox" ? ", Mapbox" : ""}) a beží tam aj náš serverový kód, takže údaje sa môžu
-          prenášať mimo Európskej únie. Podrobnosti o zárukách jednotlivých poskytovateľov sem doplníme.
+          {MAP_ENGINE === "mapbox" ? ", Mapbox" : ""}), takže údaje sa môžu prenášať mimo Európskej únie, hoci náš
+          serverový kód beží v EÚ (Dublin, Írsko). Podrobnosti o zárukách jednotlivých poskytovateľov sem doplníme.
         </p>
       </Section>
 

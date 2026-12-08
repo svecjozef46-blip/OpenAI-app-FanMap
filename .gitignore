@@ -41,3 +41,6 @@ yarn-error.log*
 next-env.d.ts
 !.env.example
 /scripts/.cache
+
+# SBOM made by CI (.github/workflows/ci.yml), kept as a build artifact
+/sbom.json

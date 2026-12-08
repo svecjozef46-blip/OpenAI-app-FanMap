@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { computeIpHash, getClientIp, logDbError } from "@/lib/clientIp";
 import { getMapBudgetStatus, getMapLoadLimit } from "@/lib/mapBudgetServer";
+import { BUILD_MAP_ENGINE, mapBudgetBypass } from "@/lib/mapBudgetPolicy";
 
 // Monthly map budget (see lib/mapBudgetServer.ts).
 //
@@ -11,8 +12,21 @@ import { getMapBudgetStatus, getMapLoadLimit } from "@/lib/mapBudgetServer";
 //         by each map (GlobalMap, HeroMap) right before it creates Mapbox.
 //
 // Neither answer ever contains the count itself (traffic stays private).
+//
+// With MapLibre (the default engine) there is no budget: both methods answer
+// { paused: false, resetsOn: null } at once, count nothing and never touch
+// the database, not even the rate limiter (lib/mapBudgetPolicy.ts). The
+// browser doesn't call this route then anyway (lib/mapBudget.ts); this makes
+// sure a script calling it can't pause voting.
 
 export async function GET() {
+  const bypass = mapBudgetBypass(BUILD_MAP_ENGINE);
+  if (bypass) {
+    return NextResponse.json(bypass, {
+      headers: { "Cache-Control": "public, max-age=0, s-maxage=30, stale-while-revalidate=60" },
+    });
+  }
+
   const supabase = createServerSupabaseClient();
   const status = await getMapBudgetStatus(supabase);
   if (!status) {
@@ -26,6 +40,9 @@ export async function GET() {
 const NO_STORE = { "Cache-Control": "no-store" };
 
 export async function POST(request: NextRequest) {
+  const bypass = mapBudgetBypass(BUILD_MAP_ENGINE);
+  if (bypass) return NextResponse.json(bypass, { headers: NO_STORE });
+
   const serverSecret = process.env.FANMAP_VOTE_SECRET;
   if (!serverSecret) {
     console.error("FANMAP_VOTE_SECRET is not set — map starts are not counted. See README.");

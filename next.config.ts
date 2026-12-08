@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { securityHeaders } from "./src/lib/securityHeaders";
 
 // Map engine (src/lib/mapEngine.ts): MapLibre unless "mapbox" is asked for.
 // Set here so the value is always inlined into the build, even when the
@@ -6,7 +7,9 @@ import type { NextConfig } from "next";
 const mapEngine = process.env.NEXT_PUBLIC_MAP_ENGINE === "mapbox" ? "mapbox" : "maplibre";
 
 const nextConfig: NextConfig = {
-  env: { NEXT_PUBLIC_MAP_ENGINE: mapEngine },
+  // FANMAP_BUILD_TIME: when this build was made; /.well-known/security.txt
+  // expires 365 days later (src/lib/securityTxt.ts).
+  env: { NEXT_PUBLIC_MAP_ENGINE: mapEngine, FANMAP_BUILD_TIME: new Date().toISOString() },
   async headers() {
     // Map data and label glyphs (public/data, public/fonts) carry a hash of
     // their content in the name (scripts/build-countries.mjs), so a browser
@@ -14,11 +17,17 @@ const nextConfig: NextConfig = {
     // page or visit.
     const immutable = [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }];
     return [
-      // Privacy (docs/privacy.md): when a visitor follows a link to another
-      // site, that site learns only our domain, never the page or match they
-      // came from. It is the browsers' default too; set explicitly so it
-      // can't change under us.
-      { source: "/:path*", headers: [{ key: "Referrer-Policy", value: "strict-origin-when-cross-origin" }] },
+      // Security headers on every answer (src/lib/securityHeaders.ts):
+      // Referrer-Policy (privacy, docs/privacy.md), nosniff, no framing,
+      // Permissions-Policy and the Content-Security-Policy.
+      {
+        source: "/:path*",
+        headers: securityHeaders({
+          supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL,
+          mapEngine,
+          dev: process.env.NODE_ENV === "development",
+        }),
+      },
       { source: "/data/:path*", headers: immutable },
       // Glyphs keep the default type: measured on Vercel, .pbf as
       // application/octet-stream is sent compressed (40 KB), as

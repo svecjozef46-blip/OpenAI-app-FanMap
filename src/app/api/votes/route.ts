@@ -4,6 +4,7 @@ import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { verifyTurnstileToken, type TurnstileResult } from "@/lib/turnstileServer";
 import { computeIpHash, getClientIp, logDbError } from "@/lib/clientIp";
 import { getMapBudgetStatus } from "@/lib/mapBudgetServer";
+import { BUILD_MAP_ENGINE, mapBudgetBypass } from "@/lib/mapBudgetPolicy";
 import { pausedMessage } from "@/lib/mapBudgetMessage";
 
 // Controlled server-side voting path (dev-prompt-chatgpt.md "ANTI-SPAM":
@@ -154,8 +155,10 @@ export async function POST(request: NextRequest) {
 
     // 3) Monthly map budget (lib/mapBudgetServer.ts): once it is used up,
     // voting pauses until the 1st of next month together with the map. A
-    // database hiccup here (null) doesn't block votes.
-    const budgetCheck = getMapBudgetStatus(supabase);
+    // database hiccup here (null) doesn't block votes. Only with Mapbox: with
+    // MapLibre there is no budget, so it is neither read nor able to pause
+    // voting (lib/mapBudgetPolicy.ts).
+    const budgetCheck = Promise.resolve(mapBudgetBypass(BUILD_MAP_ENGINE) ?? getMapBudgetStatus(supabase));
 
     const [{ data: allowed, error: rateError }, verdict, budget] = await Promise.all([
       rateCheck,

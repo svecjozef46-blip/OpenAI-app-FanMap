@@ -464,8 +464,8 @@ select cron.schedule(
 
 -- 3. FEEDBACK -------------------------------------------------------------------
 -- The table can hold an e-mail address and free text. The app has no
--- feedback form today (the table is empty), but the public key may insert
--- into it (policy "public can submit feedback"). 180 days: long enough to
+-- feedback form today (the table is empty) and, since 2026-12-08, the
+-- public key can't insert into it either. 180 days: long enough to
 -- read and answer a message, short enough not to keep addresses for no
 -- reason. Daily at 03:23 UTC.
 select cron.schedule(
@@ -502,10 +502,11 @@ create policy "public can read non-archived matches"
   to anon, authenticated
   using (status <> 'archived');
 
-create policy "public can submit feedback"
-  on public.feedback for insert
-  to anon, authenticated
-  with check (true);
+-- feedback: no public insert policy. Until 2026-12-08 the public key could
+-- insert rows here ("public can submit feedback") although the app has no
+-- feedback form; dropped in docs/migrations/2026-12-08-security-hardening.sql.
+-- Admins read it (ADMIN below). If a form is ever added, write through a
+-- server route with its own rate limit, not a public insert policy.
 
 -- No policies at all on votes for anon/authenticated: direct reads and
 -- writes are both denied. Reading aggregated results goes through the
@@ -595,3 +596,32 @@ comment on view public.match_results is
   'linter ERROR on this view by adding security_invoker=true - that would '
   'make it inherit votes'' lockdown and break the public map. See '
   'docs/decisions-log.md 2026-10-19 and dev-prompt-chatgpt.md DATABASE SECURITY.';
+
+-- TABLE PRIVILEGES (second line of defence next to RLS) ----------------------
+-- Since 2026-12-08 (docs/migrations/2026-12-08-security-hardening.sql, NOT
+-- YET LIVE until the owner applies it). Supabase grants anon/authenticated
+-- every privilege on every table; RLS alone then decides. Here each role
+-- keeps only what the app calls (grep for .from( and .rpc( in src/):
+--   anon:          select on leagues, teams, matches, match_results.
+--   authenticated: select, insert, update on leagues, teams, matches (admin);
+--                  select on match_results and feedback.
+-- Everything else (votes, feedback writes, rate-limit and budget tables)
+-- only through the SECURITY DEFINER functions above. At the end of the
+-- file so it also covers every table and view created above.
+revoke all on all tables in schema public from anon;
+revoke all on all tables in schema public from authenticated;
+revoke all on all sequences in schema public from anon, authenticated;
+grant select on public.leagues, public.teams, public.matches, public.match_results to anon;
+grant select, insert, update on public.leagues, public.teams, public.matches to authenticated;
+grant select on public.match_results, public.feedback to authenticated;
+
+-- New tables, sequences and functions created by postgres in public get no
+-- automatic grants (Supabase guide "Securing your API"); new functions are
+-- not executable by PUBLIC either (global default, so it applies to the
+-- postgres role's functions in every schema). Each new object needs its
+-- own explicit grant. The supabase_admin role's defaults can't be changed
+-- from the SQL Editor (platform objects, not ours).
+alter default privileges for role postgres in schema public revoke all on tables from anon, authenticated;
+alter default privileges for role postgres in schema public revoke all on sequences from anon, authenticated;
+alter default privileges for role postgres in schema public revoke all on functions from anon, authenticated;
+alter default privileges for role postgres revoke execute on functions from public;
