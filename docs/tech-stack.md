@@ -63,3 +63,13 @@ Používateľ nie je developer. Appka musí byť postavená tak, aby ju vedel bu
 - README vždy aktuálny a dostatočný na to, aby cudzí developer rozbehol projekt bez toho, aby sa musel pýtať používateľa
 - žiadne tajomstvá/kľúče v kóde — všetko cez .env, presne podľa .env.example
 - commit správy popisujúce čo a prečo sa zmenilo (pre budúcu orientáciu, nie len pre mňa)
+
+## Aktuálne verzie a prevádzka (2026-12-08)
+Návrh vyššie je pôvodný z 2026-09; skutočný stav po bezpečnostnej aktualizácii:
+- **Next.js 16.5.1** (`eslint-config-next` 16.5.1), **React / React DOM 19.3.1**, **TypeScript 5** (7 zatiaľ nie), **ESLint 9** (10 zatiaľ nie), **Tailwind CSS 4.3** (`@tailwindcss/turbopack` 4.3).
+- **Mapa: MapLibre GL JS 5.24.1** (predvolená, bez poplatkov; 6.x samostatne), záložne **Mapbox GL JS 3.36** (`NEXT_PUBLIC_MAP_ENGINE=mapbox`). Dôvody v `docs/maplibre.md`.
+- **Supabase JS 2.120** (`@supabase/ssr` 0.12.7), databáza Supabase v regióne **eu-west-1** (Írsko).
+- **Hosting Vercel**: serverové funkcie v regióne **dub1** (Dublin) – rovnaké miesto ako databáza (`vercel.json`). Vercel Inc. ostáva americká spoločnosť (`docs/privacy.md`).
+- **CI**: GitHub Actions (`.github/workflows/ci.yml`) – typegen, TypeScript, ESLint, testy bez databázy, `npm audit`, SBOM. **Dependabot** pre npm a GitHub Actions.
+- **Analytika: žiadna** (rozhodnutie pre súkromie, `docs/privacy.md`), na rozdiel od pôvodného návrhu vyššie.
+- Major verzie `maplibre-gl` 6, `typescript` 7, `eslint` 10, `opentype.js` 2 a `@types/node` nad 22 sa aktualizujú samostatne (`docs/decisions-log.md` 2026-12-08).

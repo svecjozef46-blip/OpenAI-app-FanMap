@@ -1,6 +1,6 @@
 # Ochrana súkromia: prehľad pre majiteľa
 
-Stručné zhrnutie, čo appka spracúva, prečo a ako dlho, čo treba doplniť pred spustením a čo ostáva otvorené. Texty pre návštevníkov sú na `/privacy` (anglicky) a `/privacy/sk` (slovensky); zdrojové fakty sú v `src/lib/privacy.ts`. **Nie je to právne poradenstvo**: miesta, ktoré sa nedali overiť, sú v kóde stránok označené `REVIEW` (zoznam nižšie). Stav k 2026-11-26.
+Stručné zhrnutie, čo appka spracúva, prečo a ako dlho, čo treba doplniť pred spustením a čo ostáva otvorené. Texty pre návštevníkov sú na `/privacy` (anglicky) a `/privacy/sk` (slovensky); zdrojové fakty sú v `src/lib/privacy.ts`. **Nie je to právne poradenstvo**: miesta, ktoré sa nedali overiť, sú v kóde stránok označené `REVIEW` (zoznam nižšie). Stav k 2026-12-08.
 
 ## Údaje: účel, základ, doba, kto ich vidí
 
@@ -62,7 +62,7 @@ V kóde stránok `src/app/privacy/page.tsx` a `src/app/privacy/sk/page.tsx` sú 
 1. **Právny základ** (čl. 6 ods. 1 písm. f): zvolil majiteľ; formuláciu a prípadný zdokumentovaný test proporcionality potvrdí právnik.
 2. **Turnstile v prehliadači:** či Cloudflare Turnstile niečo ukladá v prehliadači, sa nepodarilo overiť.
 3. **Mapbox** (len pri `mapbox` engine): rola a mechanizmus prenosu neoverené v dokumentoch Mapboxu.
-4. **Logy Vercelu:** doba uchovávania neuvedená. Odkiaľ Vercel doručuje statické stránky, neoverené. Regióny `iad1` (serverový kód Vercelu, USA) a `eu-west-1` (Supabase) sú overené z nastavení.
+4. **Logy Vercelu:** doba uchovávania neuvedená. Odkiaľ Vercel doručuje statické stránky, neoverené. Serverový kód Vercelu beží od 2026-12-08 v regióne `dub1` (Dublin, `vercel.json`; po nasadení overiť v detaile nasadenia), databáza v `eu-west-1` (Supabase, overené). Vercel Inc. ostáva americká spoločnosť, text o prenose mimo EÚ preto ostáva.
 5. **Cloudflare ako samostatný prevádzkovateľ** pri signáloch na detekciu robotov: preberá zadanie, neoverené. Odkaz na „Turnstile Privacy Addendum“ nie je uvedený.
 6. **Odkazy na zásady/DPA Vercelu a Supabase:** zatiaľ bez odkazov.
 7. **Prenosy mimo EÚ:** mechanizmus (EU-U.S. Data Privacy Framework alebo štandardné zmluvné doložky) pre Vercel, Cloudflare (a Mapbox) doplniť z ich dokumentov.
@@ -74,4 +74,4 @@ V kóde stránok `src/app/privacy/page.tsx` a `src/app/privacy/sk/page.tsx` sú 
 Ďalšie otázky pre majiteľa:
 - **Hlasy na zápasy ďaleko vopred:** hlas odovzdaný napr. 40 dní pred výkopom sa anonymizuje až po uzavretí zápasu (tak je to správne). Ak by admin v `/admin` vrátil uzavretý zápas späť na `upcoming`/`live`, zariadenia s anonymizovaným hlasom by mohli hlasovať znova. Odporúčanie: uzavreté zápasy neotvárať.
 - **Doba uchovávania samotných hlasov** (bez identifikátora) nie je obmedzená; sú to anonymné štatistiky. Ak ich chceš mazať (napr. po sezóne), treba rozhodnúť.
-- **Tabuľka `feedback`** prijíma zápisy verejným kľúčom (politika „public can submit feedback“), hoci appka nemá formulár. Ak sa formulár neplánuje, politiku možno zrušiť.
+- **Tabuľka `feedback`:** politika „public can submit feedback“ (verejný kľúč mohol vkladať riadky, hoci appka nemá formulár) sa ruší v `docs/migrations/2026-12-08-security-hardening.sql`. Čítať ju môže len admin.

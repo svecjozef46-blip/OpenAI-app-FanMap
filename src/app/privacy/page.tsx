@@ -148,7 +148,7 @@ export default function PrivacyPage() {
             [
               "Vercel Inc.",
               "Hosting: delivers the site and runs our server code. Like any web host it sees your network address and browser details when you load a page, and keeps server logs under its own rules.",
-              "United States (our server code runs in Vercel region iad1)",
+              "United States company; our server code runs in the EU (Vercel region dub1, Dublin, Ireland)",
             ],
             [
               "Supabase Inc.",
@@ -163,7 +163,7 @@ export default function PrivacyPage() {
             ...(MAP_ENGINE === "mapbox" ? [["Mapbox, Inc.", "Map data", "United States"]] : []),
           ]}
         />
-        {/* REVIEW: Vercel log retention period not stated (not verified). Regions: iad1 from the deployment settings, eu-west-1 from the Supabase project (both checked 2026-11-26); where Vercel serves static pages from was not verified. */}
+        {/* REVIEW: Vercel log retention period not stated (not verified). Regions: dub1 set in vercel.json (2026-12-08; check in the deployment once live), eu-west-1 from the Supabase project (checked 2026-12-08); where Vercel serves static pages from was not verified. */}
         {/* REVIEW: Cloudflare as an independent controller for the bot-detection signals is taken from the owner's brief ("Turnstile Privacy Addendum"), not verified — confirm on https://www.cloudflare.com/turnstile-privacy-policy/ and add a link; the page couldn't be opened from the work environment, so no link is shown. */}
         {/* REVIEW: Vercel and Supabase privacy policies / DPAs — add links once checked (https://vercel.com/legal/privacy-policy, https://supabase.com/privacy). */}
         <p>
@@ -176,8 +176,8 @@ export default function PrivacyPage() {
         {/* REVIEW: the transfer mechanism (EU-U.S. Data Privacy Framework or Standard Contractual Clauses) could not be verified from the providers' own documents; fill in per provider. */}
         <p>
           Some of these providers are based in the United States (Vercel, Cloudflare
-          {MAP_ENGINE === "mapbox" ? ", Mapbox" : ""}), and our server code runs there, so data can be transferred
-          outside the European Union. Details of the safeguards each provider uses will be added here.
+          {MAP_ENGINE === "mapbox" ? ", Mapbox" : ""}), so data can be transferred outside the European Union, even
+          though our server code runs in the EU (Dublin, Ireland). Details of the safeguards each provider uses will be added here.
         </p>
       </Section>
 

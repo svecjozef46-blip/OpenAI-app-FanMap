@@ -29,6 +29,39 @@ function opacityForShare(leaderShare: number): number {
 // its own, so applyResults() drives it frame by frame, like HeroMap does.
 const COLOR_FADE_MS = 450;
 
+// Builds the hover popup from DOM nodes, never from an HTML string: team
+// short names come from the database, and textContent can't turn them into
+// markup even if one ever contained "<" (defence in depth; today only the
+// admin enters them). Colors are set through the style property, which
+// ignores anything that isn't a valid color.
+function popupContent(
+  title: string,
+  rows: Array<{ color: string; label: string; percent: string }> | null,
+  total: number
+): HTMLElement {
+  const make = (tag: string, className?: string, text?: string) => {
+    const element = document.createElement(tag);
+    if (className) element.className = className;
+    if (text !== undefined) element.textContent = text;
+    return element;
+  };
+  const root = make("div");
+  root.append(make("div", "fanmap-popup__title", title));
+  if (!rows) {
+    root.append(make("div", "fanmap-popup__muted", "No votes yet"));
+    return root;
+  }
+  for (const row of rows) {
+    const line = make("div", "fanmap-popup__row");
+    const dot = make("span", "fanmap-popup__dot");
+    dot.style.background = row.color;
+    line.append(dot, document.createTextNode(row.label), make("b", undefined, `${row.percent}%`));
+    root.append(line);
+  }
+  root.append(make("div", "fanmap-popup__muted", `${total.toLocaleString("en-US")} vote${total === 1 ? "" : "s"}`));
+  return root;
+}
+
 type Rgb = [number, number, number];
 type CountryLook = { fill: Rgb; line: string | null; opacity: number };
 
@@ -195,15 +228,20 @@ export function GlobalMap({
       const colors = getMatchColors(m, themeRef.current);
       const r = resultsRef.current.find((x) => x.countryCode === code);
       const { homeText, awayText, total } = splitPercent(r?.homeVotes ?? 0, r?.awayVotes ?? 0);
-      const body =
-        total === 0
-          ? `<div class="fanmap-popup__muted">No votes yet</div>`
-          : `<div class="fanmap-popup__row"><span class="fanmap-popup__dot" style="background:${colors.home}"></span>${m.home_team.short_name}<b>${homeText}%</b></div>
-             <div class="fanmap-popup__row"><span class="fanmap-popup__dot" style="background:${colors.away}"></span>${m.away_team.short_name}<b>${awayText}%</b></div>
-             <div class="fanmap-popup__muted">${total.toLocaleString("en-US")} vote${total === 1 ? "" : "s"}</div>`;
       popup
         .setLngLat(e.lngLat)
-        .setHTML(`<div class="fanmap-popup__title">${countryName(code)}</div>${body}`)
+        .setDOMContent(
+          popupContent(
+            countryName(code),
+            total === 0
+              ? null
+              : [
+                  { color: colors.home, label: m.home_team.short_name, percent: homeText },
+                  { color: colors.away, label: m.away_team.short_name, percent: awayText },
+                ],
+            total
+          )
+        )
         .addTo(map);
     });
 

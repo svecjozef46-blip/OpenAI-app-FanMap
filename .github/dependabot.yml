@@ -1,0 +1,32 @@
+# Dependabot version updates (SECURITY.md, docs/compliance.md).
+# Security updates for known vulnerabilities are a separate switch in the
+# repository settings (Settings → Code security → Dependabot security updates).
+version: 2
+updates:
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    groups:
+      # One pull request a week for all minor and patch updates.
+      minor-and-patch:
+        update-types: ["minor", "patch"]
+    ignore:
+      # Major versions are planned separately (docs/decisions-log.md
+      # 2026-12-08): each changes APIs or the build and needs its own checks.
+      - dependency-name: "maplibre-gl"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "eslint"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "opentype.js"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"
