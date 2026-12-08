@@ -17,8 +17,9 @@ export type SecurityTxtInput = {
   // we never publish a made-up address.
   contactEmail: string | undefined;
   // When this build was made (next.config.ts → FANMAP_BUILD_TIME). The
-  // file expires 365 days later, so a site that stops being deployed stops
-  // promising that someone reads the address.
+  // file expires 364 days later: RFC 9116 section 2.5.5 recommends "less
+  // than a year into the future", and a site that stops being deployed
+  // stops promising that someone reads the address.
   builtAt: string | undefined;
   // The site's production host without https:// (Vercel sets
   // VERCEL_PROJECT_PRODUCTION_URL on every deployment). Canonical and
@@ -32,7 +33,8 @@ export function buildSecurityTxt({ contactEmail, builtAt, productionHost }: Secu
 
   const built = builtAt ? new Date(builtAt) : new Date(NaN);
   if (Number.isNaN(built.getTime())) return null;
-  const expires = new Date(built.getTime() + 365 * DAY_MS);
+  const EXPIRES_AFTER_DAYS = 364;
+  const expires = new Date(built.getTime() + EXPIRES_AFTER_DAYS * DAY_MS);
 
   const host = productionHost?.trim().replace(/^https?:\/\//, "").replace(/\/+$/, "");
   const origin = host && /^[a-z0-9.-]+(:\d+)?$/i.test(host) ? `https://${host}` : null;

@@ -8,7 +8,7 @@ const mapEngine = process.env.NEXT_PUBLIC_MAP_ENGINE === "mapbox" ? "mapbox" : "
 
 const nextConfig: NextConfig = {
   // FANMAP_BUILD_TIME: when this build was made; /.well-known/security.txt
-  // expires 365 days later (src/lib/securityTxt.ts).
+  // expires 364 days later (src/lib/securityTxt.ts).
   env: { NEXT_PUBLIC_MAP_ENGINE: mapEngine, FANMAP_BUILD_TIME: new Date().toISOString() },
   async headers() {
     // Map data and label glyphs (public/data, public/fonts) carry a hash of
@@ -26,6 +26,9 @@ const nextConfig: NextConfig = {
           supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL,
           mapEngine,
           dev: process.env.NODE_ENV === "development",
+          // Vercel sets VERCEL_ENV at build time; the Toolbar hosts are
+          // allowed on preview deployments only.
+          previewToolbar: process.env.VERCEL_ENV === "preview",
         }),
       },
       { source: "/data/:path*", headers: immutable },

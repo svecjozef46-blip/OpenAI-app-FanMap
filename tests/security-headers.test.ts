@@ -59,3 +59,13 @@ test("CSP (next dev): allows eval for React's debugging tools", () => {
   const csp = directives(buildCsp({ supabaseUrl: SUPABASE, mapEngine: "maplibre", dev: true }));
   assert.ok(csp.get("script-src")?.includes("'unsafe-eval'"));
 });
+
+test("CSP (Vercel preview): Vercel Toolbar hosts only when asked, never wildcards", () => {
+  const prod = buildCsp({ supabaseUrl: SUPABASE, mapEngine: "maplibre" });
+  assert.ok(!prod.includes("vercel"), "no Vercel Toolbar hosts in production");
+  const csp = directives(buildCsp({ supabaseUrl: SUPABASE, mapEngine: "maplibre", previewToolbar: true }));
+  assert.ok(csp.get("script-src")?.includes("https://vercel.live"));
+  assert.ok(csp.get("frame-src")?.includes("https://vercel.live"));
+  assert.ok(csp.get("connect-src")?.includes("wss://ws-us3.pusher.com"));
+  assert.ok(![...csp.values()].flat().some((v) => v.includes("*")), "no wildcard hosts");
+});

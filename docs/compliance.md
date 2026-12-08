@@ -29,7 +29,7 @@ Zavedené v pull requeste „security-hardening“ (2026-12-08), inšpirované z
 | Oblasť | Opatrenie | Kde |
 |---|---|---|
 | Kontakt pre zraniteľnosti | Politika nahlasovania, odpoveď do 5 pracovných dní, bez bug bounty | `SECURITY.md`, `/security` |
-| Strojovo čitateľný kontakt | `security.txt` podľa RFC 9116 (platnosť 365 dní od buildu) | `/.well-known/security.txt` |
+| Strojovo čitateľný kontakt | `security.txt` podľa RFC 9116 (platnosť 364 dní od buildu, RFC 9116 odporúča menej ako rok) | `/.well-known/security.txt` |
 | Kontrola závislostí | `npm audit --omit=dev --audit-level=high` pri každom PR a pushi do `main` | `.github/workflows/ci.yml` |
 | Aktualizácie závislostí | Dependabot: npm týždenne, GitHub Actions mesačne; major verzie sa riešia samostatne | `.github/dependabot.yml` |
 | Zoznam komponentov (SBOM) | CycloneDX SBOM z `npm sbom` ako artefakt každého behu CI (90 dní) | `.github/workflows/ci.yml` |

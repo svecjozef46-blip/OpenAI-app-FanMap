@@ -5,10 +5,26 @@
 
 // Hosts the browser talks to besides our own site.
 const TURNSTILE = "https://challenges.cloudflare.com"; // human check before voting (lib/turnstile.ts)
-// Mapbox GL JS (only when NEXT_PUBLIC_MAP_ENGINE=mapbox): styles, tiles and
-// fonts come from api.mapbox.com, usage events go to events.mapbox.com.
-// REVIEW: not checked on a running Mapbox build (preview runs MapLibre).
+// Mapbox GL JS (only when NEXT_PUBLIC_MAP_ENGINE=mapbox): the hosts Mapbox's
+// own guide lists for connect-src (docs.mapbox.com, "Browsers and testing" →
+// CSP directives, checked 2026-12-08). worker-src blob: and img-src data:
+// blob: from the same list are already below. Not tried on a running Mapbox
+// build (preview and production run MapLibre).
 const MAPBOX = ["https://api.mapbox.com", "https://events.mapbox.com"];
+// Vercel Toolbar (comments on preview deployments only; Vercel injects it
+// there, never in production). Exact hosts from Vercel's guide
+// (vercel.com/docs/vercel-toolbar/managing-toolbar, CSP section, checked
+// 2026-12-08). Found by the browser check: without them every preview page
+// logged a blocked https://vercel.live/_next-live/feedback/feedback.js.
+const VERCEL_LIVE = "https://vercel.live";
+const TOOLBAR = {
+  script: [VERCEL_LIVE],
+  style: [VERCEL_LIVE],
+  font: [VERCEL_LIVE, "https://assets.vercel.com"],
+  frame: [VERCEL_LIVE],
+  img: [VERCEL_LIVE, "https://vercel.com"],
+  connect: [VERCEL_LIVE, "wss://ws-us3.pusher.com"],
+};
 
 export type CspOptions = {
   // NEXT_PUBLIC_SUPABASE_URL: the browser reads match results straight from
@@ -17,6 +33,8 @@ export type CspOptions = {
   mapEngine: "mapbox" | "maplibre";
   // `next dev` needs eval() for React's debugging tools; production never does.
   dev?: boolean;
+  // VERCEL_ENV === "preview": allow the Vercel Toolbar. Never in production.
+  previewToolbar?: boolean;
 };
 
 // Only the origin (scheme + host + port) of a URL; nothing for a value that
@@ -31,8 +49,9 @@ function originOf(url: string | undefined): string | null {
   }
 }
 
-export function buildCsp({ supabaseUrl, mapEngine, dev = false }: CspOptions): string {
+export function buildCsp({ supabaseUrl, mapEngine, dev = false, previewToolbar = false }: CspOptions): string {
   const supabase = originOf(supabaseUrl);
+  const tb = (key: keyof typeof TOOLBAR) => (previewToolbar ? TOOLBAR[key] : []);
   const connect = [
     "'self'",
     // blob: — MapLibre's worker fetches the country shapes from a blob: URL
@@ -42,6 +61,7 @@ export function buildCsp({ supabaseUrl, mapEngine, dev = false }: CspOptions): s
     ...(supabase ? [supabase] : []),
     TURNSTILE,
     ...(mapEngine === "mapbox" ? MAPBOX : []),
+    ...tb("connect"),
   ];
   const directives: Array<[string, string[]]> = [
     ["default-src", ["'self'"]],
@@ -50,12 +70,12 @@ export function buildCsp({ supabaseUrl, mapEngine, dev = false }: CspOptions): s
     // per request, which would switch off the static shells and CDN caching
     // this site relies on (node_modules/next/dist/docs/app/guides/
     // content-security-policy.md, "Static vs Dynamic Rendering with CSP").
-    ["script-src", ["'self'", "'unsafe-inline'", ...(dev ? ["'unsafe-eval'"] : []), TURNSTILE]],
-    ["style-src", ["'self'", "'unsafe-inline'"]],
-    ["img-src", ["'self'", "data:", "blob:"]],
-    ["font-src", ["'self'"]],
+    ["script-src", ["'self'", "'unsafe-inline'", ...(dev ? ["'unsafe-eval'"] : []), TURNSTILE, ...tb("script")]],
+    ["style-src", ["'self'", "'unsafe-inline'", ...tb("style")]],
+    ["img-src", ["'self'", "data:", "blob:", ...tb("img")]],
+    ["font-src", ["'self'", ...tb("font")]],
     ["connect-src", connect],
-    ["frame-src", [TURNSTILE]],
+    ["frame-src", [TURNSTILE, ...tb("frame")]],
     // The map libraries run their drawing work in a Web Worker made from a blob: URL.
     ["worker-src", ["'self'", "blob:"]],
     ["child-src", ["blob:"]],

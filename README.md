@@ -151,7 +151,7 @@ Ako to funguje:
 
 ## Bezpečnosť, CI a závislosti
 
-- **Nahlasovanie zraniteľností:** `SECURITY.md` (anglicky), na webe `/security` a `/.well-known/security.txt` (RFC 9116). Kontakt je `NEXT_PUBLIC_CONTACT_EMAIL`; bez neho `security.txt` vráti 404 a produkčný build vypíše varovanie. Platnosť súboru je 365 dní od buildu, takže stránku treba aspoň raz za rok znova nasadiť.
+- **Nahlasovanie zraniteľností:** `SECURITY.md` (anglicky), na webe `/security` a `/.well-known/security.txt` (RFC 9116). Kontakt je `NEXT_PUBLIC_CONTACT_EMAIL`; bez neho `security.txt` vráti 404 a produkčný build vypíše varovanie. Platnosť súboru je 364 dní od buildu (RFC 9116 odporúča menej ako rok), takže stránku treba aspoň raz za rok znova nasadiť.
 - **Bezpečnostné hlavičky** (CSP, X-Frame-Options, nosniff, Permissions-Policy, Referrer-Policy) sa skladajú v `src/lib/securityHeaders.ts` a nastavujú v `next.config.ts`. Ak pribudne nová externá služba (skript, API, iframe), treba jej presnú doménu doplniť do CSP, inak ju prehliadač zablokuje.
 - **CI** (`.github/workflows/ci.yml`) pri každom pull requeste a pushi do `main`: `npm ci`, `next typegen`, TypeScript, ESLint, `npm run test:offline`, `npm audit --omit=dev --audit-level=high` a SBOM (CycloneDX) ako artefakt behu. Bez tajomstiev.
 - **Dependabot** (`.github/dependabot.yml`): npm raz týždenne (minor a patch v jednom pull requeste), GitHub Actions raz mesačne. Major verzie `maplibre-gl`, `typescript`, `eslint`, `opentype.js` a `@types/node` ignoruje – riešia sa samostatne.

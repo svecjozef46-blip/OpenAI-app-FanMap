@@ -11,12 +11,12 @@ function fields(text: string): Map<string, string> {
   return new Map(text.trim().split("\n").map((line) => [line.slice(0, line.indexOf(":")), line.slice(line.indexOf(":") + 1).trim()]));
 }
 
-test("contains Contact, Expires (build + 365 days), languages, Canonical and Policy", () => {
+test("contains Contact, Expires (build + 364 days, under a year per RFC 9116), languages, Canonical and Policy", () => {
   const text = buildSecurityTxt(BASE);
   assert.ok(text);
   const f = fields(text);
   assert.equal(f.get("Contact"), "mailto:security@example.com");
-  assert.equal(f.get("Expires"), "2027-12-08T10:00:00.000Z");
+  assert.equal(f.get("Expires"), "2027-12-07T10:00:00.000Z");
   assert.equal(f.get("Preferred-Languages"), "en, sk");
   assert.equal(f.get("Canonical"), "https://fanmap.example/.well-known/security.txt");
   assert.equal(f.get("Policy"), "https://fanmap.example/security");
